@@ -33,9 +33,10 @@ internal sealed class HighScoreStore(string path)
         }
     }
 
-    public bool TrySave(int score, out int savedScore)
+    public bool TrySave(int score, out int savedScore, out bool isNewRecord)
     {
         savedScore = score;
+        isNewRecord = false;
         string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -50,6 +51,7 @@ internal sealed class HighScoreStore(string path)
 
             File.WriteAllText(temporaryPath, score.ToString(CultureInfo.InvariantCulture));
             File.Move(temporaryPath, path, overwrite: true);
+            isNewRecord = true;
             return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

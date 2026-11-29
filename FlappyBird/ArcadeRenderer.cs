@@ -22,7 +22,7 @@ internal sealed class ArcadeRenderer : Component
     private readonly Font hintFont = new(SystemFonts.MessageBoxFont!.FontFamily, 14, FontStyle.Regular, GraphicsUnit.Pixel);
 
     public void Draw(Graphics graphics, Rectangle bounds, GameState game, bool running, bool paused, int bestScore,
-        string? scoreMessage)
+        string? scoreMessage, float? newBestProgress)
     {
         bool ready = !running && !paused && !game.IsGameOver;
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -59,7 +59,7 @@ internal sealed class ArcadeRenderer : Component
         }
         else if (game.IsGameOver)
         {
-            ResultScreen.Draw(graphics, game.Score, bestScore, labelFont, hintFont);
+            ResultScreen.Draw(graphics, game.Score, bestScore, labelFont, hintFont, newBestProgress);
         }
         else if (ready)
         {

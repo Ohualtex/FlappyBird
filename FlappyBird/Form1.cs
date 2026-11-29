@@ -11,6 +11,7 @@ public partial class Form1 : Form
 
     private const int GameHeight = 640;
     private const int RetryInputDelayMs = 300;
+    private const int NewBestAnimationMs = 260;
     private static readonly Rectangle PauseButtonBounds = new(16, 16, 44, 44);
     private static readonly Rectangle ResumeButtonBounds = new(138, 280, 204, 42);
     private static readonly Rectangle RestartButtonBounds = new(138, 330, 204, 42);
@@ -20,6 +21,7 @@ public partial class Form1 : Form
     private readonly ArcadeRenderer renderer = new();
     private readonly GameAudio audio;
     private readonly System.Windows.Forms.Timer gameTimer;
+    private readonly System.Windows.Forms.Timer newBestTimer;
     private readonly ArcadeButton pauseButton;
     private readonly ArcadeButton retryButton;
     private readonly ArcadeButton resumeButton;
@@ -32,6 +34,11 @@ public partial class Form1 : Form
     private readonly HighScoreStore highScoreStore;
     private int bestScore;
     private string? scoreMessage;
+    private long? newBestSince;
+
+    private float? NewBestProgress => newBestSince is long startedAt
+        ? Math.Min(1f, (Environment.TickCount64 - startedAt) / (float)NewBestAnimationMs)
+        : null;
 
     public Form1() : this(
         new HighScoreStore(Path.Combine(DataDirectory, "high-score.txt")),
@@ -69,6 +76,12 @@ public partial class Form1 : Form
             Interval = 16
         };
         gameTimer.Tick += AdvanceGame;
+        newBestTimer = new System.Windows.Forms.Timer(components) { Interval = gameTimer.Interval };
+        newBestTimer.Tick += (_, _) =>
+        {
+            if (NewBestProgress is null or >= 1f) newBestTimer.Stop();
+            Invalidate();
+        };
 
         pauseButton = new ArcadeButton(DrawScene)
         {
@@ -234,6 +247,7 @@ public partial class Form1 : Form
                 return;
             }
 
+            ClearNewBest();
             game.Reset(fromReadyScreen: false);
         }
 
@@ -257,7 +271,11 @@ public partial class Form1 : Form
             gameTimer.Stop();
             retryAllowedAt = Environment.TickCount64 + RetryInputDelayMs;
             audio.PlayHit();
-            SaveHighScore();
+            if (SaveHighScore())
+            {
+                newBestSince = Environment.TickCount64;
+                newBestTimer.Start();
+            }
             UpdateGameControls();
             return;
         }
@@ -270,29 +288,36 @@ public partial class Form1 : Form
         Invalidate(invalidateChildren: true);
     }
 
-    private void SaveHighScore()
+    private bool SaveHighScore()
     {
         if (game.Score <= bestScore)
         {
-            return;
+            return false;
         }
 
         bestScore = game.Score;
-        if (highScoreStore.TrySave(bestScore, out int savedScore))
+        if (highScoreStore.TrySave(bestScore, out int savedScore, out bool isNewRecord))
         {
             bestScore = savedScore;
             scoreMessage = null;
+            return isNewRecord;
         }
-        else
-        {
-            scoreMessage = "Best score not saved.";
-        }
+
+        scoreMessage = "Best score not saved.";
+        return true;
+    }
+
+    private void ClearNewBest()
+    {
+        newBestTimer.Stop();
+        newBestSince = null;
     }
 
     private void ResetGame()
     {
         gameTimer.Stop();
         paused = false;
+        ClearNewBest();
         game.Reset();
         UpdateGameControls();
     }
@@ -352,7 +377,7 @@ public partial class Form1 : Form
             graphics.TranslateTransform(viewport.Left, viewport.Top);
             graphics.ScaleTransform(scale, scale);
             renderer.Draw(graphics, new Rectangle(0, 0, GameState.Width, GameHeight),
-                game, gameTimer.Enabled, paused, bestScore, scoreMessage);
+                game, gameTimer.Enabled, paused, bestScore, scoreMessage, NewBestProgress);
         }
         finally
         {
