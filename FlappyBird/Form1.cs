@@ -6,6 +6,8 @@ namespace FlappyBird;
 public partial class Form1 : Form
 {
     private static readonly Icon WindowIcon = new(typeof(Form1), "Assets.app.ico");
+    private static readonly string DataDirectory = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FlappyBird");
 
     private const int GameHeight = 640;
     private const int RetryInputDelayMs = 300;
@@ -16,7 +18,7 @@ public partial class Form1 : Form
 
     private readonly GameState game = new();
     private readonly ArcadeRenderer renderer = new();
-    private readonly GameAudio audio = new();
+    private readonly GameAudio audio;
     private readonly System.Windows.Forms.Timer gameTimer;
     private readonly ArcadeButton pauseButton;
     private readonly ArcadeButton retryButton;
@@ -31,13 +33,13 @@ public partial class Form1 : Form
     private int bestScore;
     private string? scoreMessage;
 
-    public Form1() : this(new HighScoreStore(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "FlappyBird", "high-score.txt")))
+    public Form1() : this(
+        new HighScoreStore(Path.Combine(DataDirectory, "high-score.txt")),
+        new SoundPreferenceStore(Path.Combine(DataDirectory, "sound-muted.txt")))
     {
     }
 
-    internal Form1(HighScoreStore highScoreStore)
+    internal Form1(HighScoreStore highScoreStore, SoundPreferenceStore soundPreferences)
     {
         InitializeComponent();
         Text = "Flappy Bird";
@@ -53,6 +55,7 @@ public partial class Form1 : Form
         DoubleBuffered = true;
         components ??= new System.ComponentModel.Container();
         components.Add(renderer);
+        audio = new GameAudio(soundPreferences.LoadMuted());
         components.Add(audio);
 
         this.highScoreStore = highScoreStore;
@@ -85,13 +88,14 @@ public partial class Form1 : Form
         retryButton.Click += (_, _) => FlapOrRestart();
         soundButton = new ArcadeButton(DrawScene, creamFace: true, showsSpeaker: true)
         {
-            Text = "Sound: On",
             Visible = false
         };
+        soundButton.SetSpeakerMuted(audio.Muted);
         soundButton.Click += (_, _) =>
         {
             audio.ToggleMute();
             soundButton.SetSpeakerMuted(audio.Muted);
+            soundPreferences.SaveMuted(audio.Muted);
         };
         Controls.AddRange([pauseButton, resumeButton, restartButton, soundButton, retryButton]);
 

@@ -3,14 +3,14 @@ using System.Media;
 
 namespace FlappyBird;
 
-internal sealed class GameAudio : Component
+internal sealed class GameAudio(bool muted) : Component
 {
     private readonly SoundPlayer? flap = Load("flap");
     private readonly WaveEffect point = new("point");
     private readonly WaveEffect hit = new("hit");
     private SoundPlayer? active;
 
-    public bool Muted { get; private set; }
+    public bool Muted { get; private set; } = muted;
     public bool IsHitPlaying => hit.IsPlaying;
 
     public void PlayFlap() => Play(flap);
