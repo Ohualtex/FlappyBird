@@ -8,6 +8,7 @@ internal static class PixelHeading
     private static readonly Dictionary<char, byte[]> Glyphs = new()
     {
         ['A'] = [14, 17, 17, 31, 17, 17, 17],
+        ['B'] = [30, 17, 17, 30, 17, 17, 30],
         ['D'] = [30, 17, 17, 17, 17, 17, 30],
         ['E'] = [31, 16, 16, 30, 16, 16, 31],
         ['G'] = [14, 17, 16, 23, 17, 17, 15],
@@ -15,32 +16,34 @@ internal static class PixelHeading
         ['S'] = [15, 16, 16, 14, 1, 1, 30],
         ['Y'] = [17, 17, 10, 4, 4, 4, 4],
         ['M'] = [17, 27, 31, 21, 17, 17, 17],
+        ['N'] = [17, 25, 21, 19, 17, 17, 17],
         ['O'] = [14, 17, 17, 17, 17, 17, 14],
         ['R'] = [30, 17, 17, 30, 20, 18, 17],
         ['T'] = [31, 4, 4, 4, 4, 4, 4],
         ['U'] = [17, 17, 17, 17, 17, 17, 14],
         ['V'] = [17, 17, 17, 17, 17, 10, 4],
+        ['W'] = [17, 17, 17, 21, 21, 21, 10],
         [' '] = []
     };
 
-    public static void Draw(Graphics graphics, string text, int top)
+    public static void Draw(Graphics graphics, string text, int top, int pixel = 5)
     {
         using var ink = new SolidBrush(ArcadeRenderer.Ink);
         using var cream = new SolidBrush(ArcadeRenderer.Cream);
         using var orange = new SolidBrush(Color.FromArgb(255, 133, 25));
         SmoothingMode smoothing = graphics.SmoothingMode;
         graphics.SmoothingMode = SmoothingMode.None;
-        DrawLayer(graphics, text, top, cream, 4);
-        DrawLayer(graphics, text, top, ink, 2);
-        DrawLayer(graphics, text, top, orange, 0);
+        int outline = Math.Max(1, pixel * 2 / 5);
+        DrawLayer(graphics, text, top, pixel, cream, outline * 2);
+        DrawLayer(graphics, text, top, pixel, ink, outline);
+        DrawLayer(graphics, text, top, pixel, orange, 0);
         graphics.SmoothingMode = smoothing;
     }
 
-    private static void DrawLayer(Graphics graphics, string text, int top, Brush brush, int outline)
+    private static void DrawLayer(Graphics graphics, string text, int top, int pixel, Brush brush, int outline)
     {
-        const int pixel = 5;
-        const int advance = 6;
-        int left = (GameState.Width - (text.Length * advance - 1) * pixel) / 2;
+        int advance = 5 * pixel + Math.Max(3, pixel);
+        int left = (GameState.Width - ((text.Length - 1) * advance + 5 * pixel)) / 2;
 
         foreach (char letter in text)
         {
@@ -59,7 +62,7 @@ internal static class PixelHeading
                 }
             }
 
-            left += advance * pixel;
+            left += advance;
         }
     }
 }
